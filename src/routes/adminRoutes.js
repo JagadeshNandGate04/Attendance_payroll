@@ -9,6 +9,12 @@ const adminAuthorize =
 
 router.get('/dashboard', adminAuthorize(),adminController.getAdminDashboard)
 
+router.patch(
+  "/profile",
+  adminAuthorize(),
+  adminController.updateProfile
+);
+
 router.get(
   "/requests/inbox",
   adminAuthorize(),

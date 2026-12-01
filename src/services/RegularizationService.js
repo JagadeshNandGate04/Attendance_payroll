@@ -1,7 +1,7 @@
 const knex = require("../config/database");
 
 const { formatDateOnly } = require("../utils/dateHelpers");
-const { recomputeDay } = require("../controllers/attendanceController");
+const { recomputeDay } = require("./AttendanceService");
 
 const APP_TIMEZONE = process.env.TIMEZONE || "Asia/Kolkata";
 

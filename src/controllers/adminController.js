@@ -1,5 +1,30 @@
 const adminService = require('../services/adminService')
 
+async function updateProfile(req, res) {
+  try {
+    const result = await adminService.updateProfile({
+      adminId: req.user.id,
+      fields: req.body
+    });
+    return res.status(200).json(result);
+  } catch (error) {
+    if (error.code === "INVALID_PROFILE") {
+      return res.status(400).json({ success: false, error: error.code, message: error.message });
+    }
+    if (error.code === "DUPLICATE_EMAIL") {
+      return res.status(409).json({ success: false, error: error.code, message: error.message });
+    }
+    if (error.code === "ADMIN_NOT_FOUND") {
+      return res.status(404).json({ success: false, error: error.code, message: error.message });
+    }
+    console.error("Update admin profile error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error while updating admin profile"
+    });
+  }
+}
+
 // // ADMIN DASHBOARD
 
 // async function getAdminDashboard(req, res) {
@@ -865,6 +890,7 @@ async function getEmployeeSalaryHistory(req, res) {
 }
 
 module.exports = {
+updateProfile,
 getAdminDashboard,
 getAdminRequestsInbox,
 createEmployee,

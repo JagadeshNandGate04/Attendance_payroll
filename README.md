@@ -1,5 +1,26 @@
 # nandgate-human-resource-backend
 
+## Admin profile update
+
+An authenticated active admin can update their own name and/or login email with
+`PATCH /api/v1/admin/profile` and a bearer token. For example:
+
+```json
+{ "name": "New Name", "email": "new@example.com" }
+```
+
+Provide at least one field. Names are trimmed and emails are trimmed and
+lowercased; email addresses already used by another account return 409.
+The response contains the updated `data.user` (`id`, `name`, and `email`).
+The new email is used for subsequent logins. Existing access and refresh tokens
+remain valid, and a refreshed access token contains the updated email. This
+endpoint does not verify ownership of the new email. Passwords are changed
+separately using `POST /api/v1/auth/admin/changepassword`.
+
+Run the API test with `node --test tests/adminProfileUpdate.test.js`.
+For the PostgreSQL integration test, use an isolated database:
+`TEST_DATABASE_URL=postgresql://... node --test tests/adminProfileUpdatePostgres.test.js`.
+
 ## Employee profile request notifications
 
 When an employee submits a personal, address, emergency contact, family member,

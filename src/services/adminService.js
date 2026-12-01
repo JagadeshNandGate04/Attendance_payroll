@@ -2,6 +2,69 @@ const knex = require("../config/database");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 
+async function updateProfile({ adminId, fields }) {
+  const invalid = (message) => {
+    const error = new Error(message);
+    error.code = "INVALID_PROFILE";
+    return error;
+  };
+  if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
+    throw invalid("Provide a name or email to update");
+  }
+  const keys = Object.keys(fields);
+  if (!keys.length || keys.some((key) => !["name", "email"].includes(key))) {
+    throw invalid("Only name and email can be updated");
+  }
+
+  const update = {};
+  if (Object.hasOwn(fields, "name")) {
+    if (typeof fields.name !== "string" || !fields.name.trim() || fields.name.trim().length > 100) {
+      throw invalid("Name must be between 1 and 100 characters");
+    }
+    update.name = fields.name.trim();
+  }
+  if (Object.hasOwn(fields, "email")) {
+    if (typeof fields.email !== "string") {
+      throw invalid("Invalid email address");
+    }
+    const email = fields.email.trim().toLowerCase();
+    if (email.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw invalid("Invalid email address");
+    }
+    const duplicate = await knex("users")
+      .whereRaw("LOWER(email) = ?", [email])
+      .whereNot("id", adminId)
+      .first("id");
+    if (duplicate) {
+      const error = new Error("Email already exists");
+      error.code = "DUPLICATE_EMAIL";
+      throw error;
+    }
+    update.email = email;
+  }
+
+  let user;
+  try {
+    [user] = await knex("users")
+      .where({ id: adminId, role: "ADMIN", status: "ACTIVE" })
+      .update({ ...update, updated_at: knex.fn.now() })
+      .returning(["id", "name", "email"]);
+  } catch (error) {
+    if (error.code === "23505" && error.constraint === "users_email_unique") {
+      const duplicate = new Error("Email already exists");
+      duplicate.code = "DUPLICATE_EMAIL";
+      throw duplicate;
+    }
+    throw error;
+  }
+  if (!user) {
+    const error = new Error("Admin not found");
+    error.code = "ADMIN_NOT_FOUND";
+    throw error;
+  }
+  return { success: true, message: "Admin profile updated successfully", data: { user } };
+}
+
 function formatPunchDateTime(value) {
   if (!value) {
     return value;
@@ -3138,6 +3201,7 @@ async function getEmployeeSalaryHistory({ userId }) {
 }
 
 module.exports = {
+  updateProfile,
   getAdminDashboard,
   getAdminRequestsInbox,
   generateTemporaryPassword,
